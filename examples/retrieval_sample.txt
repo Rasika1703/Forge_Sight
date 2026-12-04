@@ -1,0 +1,12 @@
+Q: val loss and mAP50 per epoch near the end of training
+   [metrics_epochs_16_20] type=metrics dist=0.854
+   [metrics_epochs_31_35] type=metrics dist=0.854
+   [metrics_epochs_6_10] type=metrics dist=0.868
+Q: gripper annotations area
+   [images_37_42] type=annotations dist=0.793
+   [images_73_78] type=annotations dist=0.796
+   [images_79_84] type=annotations dist=0.803
+Q: which images have no annotations
+   [dataset_summary] type=summary dist=0.788
+   [images_139_144] type=annotations dist=0.951
+   [images_67_72] type=annotations dist=0.951

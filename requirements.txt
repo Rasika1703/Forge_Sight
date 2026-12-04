@@ -1,0 +1,22 @@
+# Exact pins. Verified together on Python 3.12.3 (see README "Verification status").
+# --- Phase 1: collection + auto-labelling ---
+playwright==1.49.1
+transformers==4.46.3          # Grounding DINO + SAM
+tokenizers==0.20.3
+safetensors==0.8.0
+huggingface_hub==0.36.2
+pillow==13.0.0
+opencv-python-headless==4.10.0.84
+# --- Phase 2: training ---
+torch==2.5.1
+numpy==1.26.4
+tensorboard==2.18.0
+# --- Phase 3: RAG auditor ---
+chromadb==0.5.23
+anthropic==0.40.0
+httpx==0.29.0
+# --- Testing / tooling ---
+pytest==8.3.4
+pycocotools==2.0.8            # independent COCO loader used in tests and `validate`
+ruff==0.8.4
+# Optional (not required to run): pip install wandb sentence-transformers  -> see README

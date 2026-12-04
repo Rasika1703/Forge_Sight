@@ -1,0 +1,3 @@
+scalar tags: ['lr', 'train/box', 'train/cls', 'train/grad_norm', 'train/obj', 'train/total', 'val/ap50_class0', 'val/ap50_class1', 'val/ap50_class2', 'val/box', 'val/cls', 'val/map50', 'val/map50_95', 'val/obj', 'val/total']
+image tag samples/train_augmented_with_gt: 40 logged (steps 1..40)
+image tag samples/val_gt_green_pred_red: 40 logged (steps 1..40)

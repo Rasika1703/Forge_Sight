@@ -1,0 +1,158 @@
+/* ForgeSight global theme — charcoal + warm-neutral, no blue. */
+:root {
+  --bg-main: #171719;
+  --bg-sidebar: #202023;
+  --bg-card: #28282D;
+  --bg-panel: #303036;
+  --accent: #D68B62;
+  --accent-soft: #D9B5A7;
+  --lavender: #A99BC8;
+  --success: #76A88A;
+  --warning: #D7A45A;
+  --danger: #C96A5E;
+  --text-main: #F4F1EB;
+  --text-muted: #AAA6A0;
+  --border: #38383D;
+}
+
+html, body, [data-testid="stAppViewContainer"], .main {
+  background-color: var(--bg-main) !important;
+  color: var(--text-main) !important;
+  font-family: "Inter", "Segoe UI", -apple-system, sans-serif;
+}
+
+[data-testid="stHeader"] {
+  background-color: var(--bg-main) !important;
+}
+
+section[data-testid="stSidebar"] {
+  background-color: var(--bg-sidebar) !important;
+  border-right: 1px solid var(--border);
+}
+section[data-testid="stSidebar"] * {
+  color: var(--text-main) !important;
+}
+
+/* Hide Streamlit's default multipage nav; we render our own in components/sidebar.py */
+[data-testid="stSidebarNav"],
+[data-testid="stSidebarNavItems"],
+section[data-testid="stSidebar"] > div > div > nav {
+  display: none !important;
+}
+#MainMenu { visibility: hidden; }
+footer { visibility: hidden; }
+
+.fs-logo {
+  display: flex; align-items: center; gap: 10px;
+  padding: 18px 6px 14px 6px; border-bottom: 1px solid var(--border); margin-bottom: 10px;
+}
+.fs-logo-mark {
+  width: 30px; height: 30px; flex-shrink: 0;
+}
+.fs-logo-text { font-size: 17px; font-weight: 700; letter-spacing: 0.5px; line-height: 1.1; }
+.fs-logo-sub { font-size: 10.5px; color: var(--text-muted); letter-spacing: 0.6px; text-transform: uppercase; }
+
+.fs-nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 8px; margin-bottom: 2px;
+  color: var(--text-muted) !important; font-size: 14.5px; text-decoration: none !important;
+  border: 1px solid transparent;
+}
+.fs-nav-item:hover { background-color: var(--bg-panel); color: var(--text-main) !important; }
+.fs-nav-item.active {
+  background-color: var(--bg-panel);
+  color: var(--text-main) !important;
+  border: 1px solid var(--border);
+}
+.fs-nav-item.active .fs-nav-dot { background-color: var(--accent); }
+.fs-nav-dot { width: 6px; height: 6px; border-radius: 50%; background-color: transparent; flex-shrink: 0; }
+
+.fs-sidebar-footer {
+  margin-top: 18px; padding: 12px; border-top: 1px solid var(--border);
+  font-size: 11.5px; color: var(--text-muted); line-height: 1.5;
+}
+
+.fs-topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 2px 0 18px 0; border-bottom: 1px solid var(--border); margin-bottom: 22px;
+}
+.fs-page-title { font-size: 26px; font-weight: 700; margin: 0; color: var(--text-main); }
+.fs-page-subtitle { font-size: 14px; color: var(--text-muted); margin-top: 3px; }
+
+.fs-profile {
+  display: flex; align-items: center; gap: 10px;
+}
+.fs-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--accent); color: #1b1b1d; font-weight: 700; font-size: 13.5px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.fs-profile-name { font-size: 13.5px; font-weight: 600; line-height: 1.2; }
+.fs-profile-role { font-size: 11px; color: var(--text-muted); }
+
+.fs-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+.fs-card-label {
+  font-size: 11px; letter-spacing: 0.6px; text-transform: uppercase;
+  color: var(--text-muted); font-weight: 600;
+}
+.fs-card-value { font-size: 26px; font-weight: 700; color: var(--text-main); margin-top: 6px; }
+.fs-card-delta { font-size: 12px; margin-top: 4px; }
+.fs-card-delta.up { color: var(--success); }
+.fs-card-delta.down { color: var(--danger); }
+.fs-card-delta.flat { color: var(--text-muted); }
+
+.fs-badge {
+  display: inline-block; padding: 2px 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.2px;
+}
+.fs-badge.success { background: rgba(118,168,138,0.18); color: var(--success); }
+.fs-badge.warning { background: rgba(215,164,90,0.18); color: var(--warning); }
+.fs-badge.danger  { background: rgba(201,106,94,0.18); color: var(--danger); }
+.fs-badge.muted   { background: rgba(170,166,160,0.15); color: var(--text-muted); }
+.fs-badge.accent  { background: rgba(214,139,98,0.18); color: var(--accent); }
+
+.fs-section-title {
+  font-size: 15px; font-weight: 700; color: var(--text-main);
+  margin-bottom: 2px;
+}
+.fs-section-sub { font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px; }
+
+.fs-divider { border-top: 1px solid var(--border); margin: 22px 0; }
+
+/* Buttons */
+.stButton > button, .stDownloadButton > button {
+  background-color: var(--bg-panel) !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  font-size: 13.5px !important;
+}
+.stButton > button:hover, .stDownloadButton > button:hover {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+/* Inputs */
+.stTextInput input, .stNumberInput input, .stTextArea textarea, .stSelectbox div[data-baseweb="select"] {
+  background-color: var(--bg-panel) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border) !important;
+}
+
+[data-testid="stMetricValue"] { color: var(--text-main) !important; }
+[data-testid="stMetricLabel"] { color: var(--text-muted) !important; }
+
+hr { border-color: var(--border) !important; }
+
+.fs-finding {
+  border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+  background: var(--bg-card); margin-bottom: 12px;
+}
+.fs-finding-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.fs-finding-row { font-size: 12.5px; color: var(--text-muted); margin-bottom: 3px; }
+.fs-finding-row b { color: var(--text-main); }
