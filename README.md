@@ -1,205 +1,656 @@
-# Augle AI Intern Assignment — Automated Curation, Vision Training & LLM Data Auditing
+# ForgeSight — AI/ML Engineering Assignment
 
-An end-to-end pipeline: **scrape** robot-arm images with Playwright → **auto-label** them zero-shot with Grounding DINO (+ SAM masks) into validated COCO JSON → **train a from-scratch CNN detector** in a hand-written PyTorch loop with experiment tracking → **audit** the dataset and the training run with an agentic RAG system whose LLM calls real Python tools.
+**Automated Curation, Vision Training & LLM Data Auditing**
 
-> **Read this first — verification status.** The development sandbox had no GPU, no browser binary, no access to Hugging Face / Wikimedia, and no LLM API key. So:
-> * ✅ **Executed and verified here:** COCO validation, OpenCV geometry, dataset/DataLoader, the CNN, loss, manual training loop (a real 40-epoch CPU run), checkpoints, TensorBoard logging, the six audit tools, chunking + ChromaDB retrieval, the tool-calling loop (through the *real* Anthropic SDK against a local mock HTTP transport), 100 automated tests.
-> * ⚠️ **Implemented but NOT executed here:** the live Playwright scrape, Grounding DINO / SAM inference, live Claude calls, W&B, CUDA, the `sentence-transformers` embedder. Exact commands to run them are below.
-> * ⚠️ **The training run and the audit outputs in this README are on a *synthetic* OpenCV-drawn dataset** (`scripts/make_synthetic_dataset.py`), not on scraped images. The mAP numbers prove the pipeline learns; they say **nothing** about real robot-arm images. I have not invented any real-data results.
+ForgeSight is an end-to-end computer vision and data auditing pipeline built for the Augle AI Intern Assignment. It combines browser automation, zero-shot object annotation, custom PyTorch training, and an LLM-powered RAG auditor.
+
+The pipeline focuses on industrial robotic arms and supports three stages:
+
+1. Collect images and generate object annotations.
+2. Train a custom CNN detector using PyTorch.
+3. Audit dataset quality and training results through an LLM agent with Python tools.
 
 ---
 
-## 1. Problem statement and interpretation
+## Project Status
 
-The assignment asks for three linked systems. Interpretations where the PDF is open:
+The core pipeline has been implemented and tested using a synthetic dataset. Some components that depend on external services and model downloads still require a live run.
 
-| Ambiguity | Decision |
+| Component | Current status |
 |---|---|
-| "CNN" — which task? | Auto-labels are boxes (and masks), so the CNN is a **single-stage grid object detector** trained with a custom loss. |
-| Image source | **Wikimedia Commons** (freely licensed; licence + source page stored per image in `manifest.jsonl`). |
-| W&B *or* TensorBoard | **TensorBoard** is the default and is tested; W&B is an optional hook (`--tracker wandb`). |
-| Vector store | **ChromaDB** (persistent, cosine). |
-| LLM | **Anthropic Messages API** with native tool use. Model via `AUDITOR_MODEL`. |
+| COCO JSON generation and validation | Implemented and tested |
+| OpenCV preprocessing and geometry | Implemented and tested |
+| Custom PyTorch Dataset and DataLoader | Implemented and tested |
+| Custom CNN and training loop | Implemented and tested |
+| TensorBoard experiment tracking | Tested |
+| ChromaDB indexing and retrieval | Tested |
+| Python audit tools | Implemented and tested |
+| RAG tool-calling workflow | Tested using a mocked API transport |
+| Playwright image collection | Implemented; live scrape pending |
+| Grounding DINO and SAM inference | Implemented; live inference pending |
+| Live Claude API responses | Pending API credentials |
+| W&B tracking | Implemented; not tested in a live run |
 
-## 2. Architecture and data flow
+**Important:** The training results and audit examples included below come from a synthetic dataset generated with OpenCV. They demonstrate the pipeline's functionality, not its accuracy on real industrial images. No real-world performance results are claimed.
 
+## 1. Architecture
+
+The project connects data collection, model training, and dataset auditing in one workflow.
+
+```text
+             PHASE 1: DATA COLLECTION
+                       |
+                 Playwright
+                       |
+              Robot-arm images
+                       |
+              Grounding DINO
+                       |
+                  SAM masks
+                       |
+                COCO JSON
+                       |
+              OpenCV processing
+                       |
+                       v
+              PHASE 2: TRAINING
+                       |
+                Custom Dataset
+                       |
+                 DetectorNet
+                       |
+                Custom Loss
+                       |
+               PyTorch Training
+                       |
+              TensorBoard Logs
+                       |
+                       v
+             PHASE 3: DATA AUDITING
+                       |
+             COCO + Training Logs
+                       |
+                 Chunking
+                       |
+                Embeddings
+                       |
+                  ChromaDB
+                       |
+               Retrieved Evidence
+                       |
+                 Claude API
+                       |
+              Python Audit Tools
+                       |
+               Audit Report
 ```
- Playwright ──► data/images + manifest.jsonl ──► Grounding DINO (+SAM) ──► data/annotations.json (COCO, validated)
- (collect)            (licence, source, sha256)        (annotate)                   │
-                                                                                    ▼
-                         dataset.py: CocoIndex → letterbox + affine (one matrix) → boxes/masks re-derived from polygons
-                                                                                    │
-                         train.py: DetectorNet → DetectionLoss → AdamW + warmup/cosine → early stopping → TensorBoard
-                                                                                    │  runs/<run>/metrics.jsonl, summary.json
-                                                                                    ▼
- llm_auditor.py: COCO + metrics ─► chunks ─► embeddings ─► ChromaDB ─► top-k evidence ─┐
-                                     question ─────────────────────────────────────────┤
-                                     Claude ◄──► Python tools (audit_tools.py) ◄────────┘
-                                     output = [1] retrieved evidence  [2] calculated results  [3] LLM explanation
+
+The implementation separates collection, preprocessing, training, detection, and auditing into individual modules. This keeps the main scripts manageable and makes individual components easier to test.
+
+## 2. Project Structure
+
+```text
+ForgeSight/
+│
+├── collect_and_annotate.py
+├── dataset.py
+├── detection.py
+├── train.py
+├── llm_auditor.py
+├── audit_tools.py
+├── coco_utils.py
+│
+├── scripts/
+│   └── make_synthetic_dataset.py
+│
+├── frontend/
+│   ├── app.py
+│   ├── components/
+│   ├── pages/
+│   ├── utils/
+│   └── requirements.txt
+│
+├── examples/
+│   ├── audit_report_offline.json
+│   ├── metrics.jsonl
+│   ├── retrieval_sample.txt
+│   ├── summary.json
+│   ├── tensorboard_contents.txt
+│   └── training_table.md
+│
+├── tests/
+│
+├── requirements.txt
+├── pyproject.toml
+├── .env.example
+├── README.md
+└── FORGESIGHT_README.md
 ```
 
-## 3. Folder structure
+## 3. Installation and Setup
 
-```
-collect_and_annotate.py   Phase 1  Playwright scraper · Grounding DINO/SAM annotator · COCO writer · validator CLI
-dataset.py                Phase 1/2 OpenCV preprocessing + geometry + CocoIndex + Dataset/DataLoader
-train.py                  Phase 2  custom CNN · training loop · scheduler · early stopping · checkpoints · tracking
-detection.py              Phase 2  grid target encoding · loss · decode · NMS · mAP
-llm_auditor.py            Phase 3  chunking · embedder · ChromaDB · retriever · tool-calling agent · demo CLI
-audit_tools.py            Phase 3  deterministic audit tools + JSON-schema specs (no LLM inside)
-coco_utils.py             shared   COCO schema validation, builder, loader
-scripts/make_synthetic_dataset.py   offline smoke-test data (clearly labelled synthetic)
-tests/                    100 tests          examples/   real logged outputs from the smoke run
-requirements.txt  pyproject.toml  .env.example
-```
-The PDF's mandatory files hold their named responsibility; helper modules exist only to avoid circular imports and keep `train.py`/`llm_auditor.py` readable.
+### Prerequisites
 
-## 4. Installation
+- Python 3.12
+- Git
+- Chromium through Playwright
+- Internet access for downloading model weights and external dependencies
+- An Anthropic API key for live LLM auditing
+
+A CUDA-compatible GPU is optional. CPU execution is supported, although model inference and training may take longer.
+
+### Installation
 
 ```bash
-python3.12 -m venv .venv && source .venv/bin/activate
+git clone https://github.com/Rasika1703/Forge_Sight.git
+cd Forge_Sight
+
+python -m venv .venv
+```
+
+Activate the environment:
+
+**Windows PowerShell**
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+**Linux / macOS**
+
+```bash
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-playwright install chromium            # one-off browser download (needed for `collect`)
-cp .env.example .env                   # then export the variables you need
 ```
-**External downloads:** Chromium (Playwright); Grounding DINO tiny (~700 MB) and SAM ViT-B (~375 MB) from the Hugging Face Hub on first `annotate`. A GPU is optional (auto-detected) but makes annotation far faster.
 
-**Environment variables:** `ANTHROPIC_API_KEY` (only for `ask`/`demo`), `AUDITOR_MODEL`, `AUDITOR_EMBEDDER` (`hashing`|`st`), `AUGLE_CONTACT` (scraper User-Agent contact), `WANDB_API_KEY`, `AUGLE_COCO/IMAGES/RUNS_DIR`. No key is hard-coded anywhere.
-
-## 5. End-to-end workflow
+Install the Playwright browser:
 
 ```bash
-# Phase 1
-python collect_and_annotate.py collect  --target 160 --out data/images
-python collect_and_annotate.py annotate --images data/images --out data/annotations.json
-python collect_and_annotate.py validate --coco data/annotations.json --images data/images
-# Phase 2
-python train.py --coco data/annotations.json --images data/images --run-name robot_arm --epochs 40
-tensorboard --logdir runs
-# Phase 3
-python llm_auditor.py --coco data/annotations.json --metrics runs/robot_arm/metrics.jsonl index
-python llm_auditor.py --coco data/annotations.json --metrics runs/robot_arm/metrics.jsonl demo      # needs ANTHROPIC_API_KEY
-python llm_auditor.py --coco data/annotations.json --metrics runs/robot_arm/metrics.jsonl report    # no key needed
-# Offline smoke test of phases 2-3 without any download:
+playwright install chromium
+```
+
+Create the environment file:
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**Linux / macOS**
+
+```bash
+cp .env.example .env
+```
+
+Add the required credentials and configuration values to `.env`. Never commit API keys or other secrets.
+
+### Environment Variables
+
+| Variable | Purpose |
+|---|---|
+| `ANTHROPIC_API_KEY` | Enables live LLM auditing |
+| `AUDITOR_MODEL` | Selects the Anthropic model |
+| `AUDITOR_EMBEDDER` | Selects `hashing` or `st` embeddings |
+| `AUGLE_CONTACT` | Contact information for the scraper User-Agent |
+| `WANDB_API_KEY` | Optional W&B authentication |
+| `AUGLE_COCO` | COCO dataset directory override |
+| `AUGLE_IMAGES` | Image directory override |
+| `AUGLE_RUNS_DIR` | Training runs directory override |
+
+Grounding DINO and SAM weights are downloaded when the annotation pipeline is first run. The exact download size depends on the selected model configuration.
+
+## 4. Phase 1 — Image Collection and Annotation
+
+### Image collection
+
+The Playwright collector targets Wikimedia Commons and searches for industrial robotic-arm images.
+
+The collection process:
+
+- Uses browser automation to navigate image search results.
+- Extracts image dimensions, MIME type, source page, and licence information.
+- Filters out unsuitable images.
+- Downloads supported image formats.
+- Checks image validity using OpenCV.
+- Removes duplicates using SHA-256 hashes.
+- Stores image provenance in `manifest.jsonl`.
+
+The collector is resumable and includes rate limiting.
+
+### Zero-shot annotation
+
+Grounding DINO is used to identify objects from text prompts:
+
+```text
+robot arm
+gripper
+robot base
+```
+
+SAM is then used to generate segmentation masks from the detected regions.
+
+The annotation pipeline applies confidence filtering, non-maximum suppression, and minimum-area checks. Failed or invalid images are reported separately so that one problematic image does not interrupt the entire collection.
+
+### COCO output
+
+Annotations are saved in COCO JSON format.
+
+The output contains:
+
+- `info`
+- `licenses`
+- `images`
+- `annotations`
+- `categories`
+
+Each annotation includes its bounding box, area, segmentation, category ID, and other required fields.
+
+The validation process checks:
+
+- Required COCO fields and data types.
+- Unique image and annotation IDs.
+- Valid image and category references.
+- Positive bounding-box dimensions.
+- Bounding boxes within image boundaries.
+- Valid polygon coordinates.
+- Area consistency.
+- Image existence and decodability.
+
+The generated COCO file is also checked with `pycocotools`.
+
+### OpenCV preprocessing
+
+The preprocessing pipeline is implemented in `dataset.py`.
+
+It includes:
+
+- Aspect-ratio-preserving resizing.
+- Letterboxing.
+- Random rotation, scaling, shear, and translation.
+- Horizontal flipping.
+- Brightness, contrast, and saturation adjustments.
+- Image normalization.
+
+A single transformation matrix is used to transform polygon coordinates. Bounding boxes are then recalculated from the transformed polygons to maintain consistency between image geometry and annotations.
+
+For box-only annotations, rotation produces an axis-aligned bounding-box approximation. Segmentation polygons provide tighter geometry when available.
+
+Random transformations are seeded using the run seed, epoch, and sample index to support reproducibility.
+
+## 5. Phase 2 — Custom PyTorch Training
+
+### Dataset and DataLoader
+
+A custom PyTorch Dataset reads images and annotations directly from COCO JSON.
+
+It handles image loading, preprocessing, target generation, and invalid image cases. The DataLoader supports batching and worker-based loading.
+
+### Custom CNN architecture
+
+The project uses `DetectorNet`, a CNN implemented from scratch. It does not use a pretrained ResNet or another off-the-shelf backbone.
+
+Main architectural decisions:
+
+| Component | Implementation | Reason |
+|---|---|---|
+| Input stem | 5×5 convolution | Captures local image features |
+| Feature stages | Three residual stages | Learns increasingly complex features |
+| Channel progression | 16 → 32 → 64 → 128 | Increases feature capacity as resolution decreases |
+| Skip connections | Residual connections | Improves gradient flow |
+| Final feature block | Dilated convolution | Expands the receptive field |
+| Normalization | Batch Normalization | Stabilizes training |
+| Activation | SiLU | Smooth nonlinear activation |
+| Detection head | 1×1 convolution | Predicts objectness, box coordinates, and classes |
+
+The default model uses a 16-channel base configuration. The model has approximately 1.04 million parameters at this setting.
+
+The output uses a 16×16 detection grid for a 256×256 input image.
+
+### Loss function
+
+The custom detection loss combines three components:
+
+- Focal loss for objectness prediction.
+- Generalized IoU and normalized L1 loss for bounding boxes.
+- Cross-entropy loss for classification.
+
+The default loss weights are:
+
+```text
+Objectness: 1
+Bounding box: 5
+Classification: 1
+```
+
+Each ground-truth object is assigned to the grid cell containing its center. When multiple objects map to the same cell, the larger object is selected. This is a known limitation of the current assignment strategy.
+
+### Training loop
+
+The training loop is written manually rather than using a high-level Trainer wrapper.
+
+It includes:
+
+- Forward propagation.
+- Custom loss calculation.
+- Backpropagation.
+- Gradient clipping.
+- AdamW optimization.
+- Learning-rate warm-up and cosine scheduling.
+- Early stopping.
+- Checkpoint saving and resuming.
+- CPU/CUDA device selection.
+- Reproducibility settings.
+
+Training metrics include loss components, mAP@0.5, mAP@[0.5:0.95], per-class AP, learning rate, and gradient norm.
+
+### Experiment tracking
+
+TensorBoard is the default experiment tracker.
+
+It records training metrics and image samples at each epoch, including augmented training images with ground-truth boxes and validation images with ground-truth and predicted boxes.
+
+W&B support is also included as an optional tracker.
+
+## 6. Training Results
+
+The following results come from an offline synthetic dataset generated using:
+
+```bash
 python scripts/make_synthetic_dataset.py --out data_synth --n 150
 ```
 
-## 6. Phase 1 — collection, annotation, COCO, preprocessing
+Training command:
 
-**Collection (`collect`).** Headless Chromium drives Commons' server-rendered search pages, opens each file page, parses pixel size / MIME / licence, filters (JPEG/PNG, long side ≥ 1280 px), downloads a ≤1600 px rendition through the browser context, decodes it with OpenCV, de-duplicates by SHA-256, and appends provenance to `manifest.jsonl`. It is resumable, rate-limited (1.5 s), and sends a descriptive User-Agent with your `AUGLE_CONTACT`. HTML parsing is done by pure functions (`parse_search_results`, `parse_file_page`) so it is unit-tested without a browser.
+```bash
+python train.py \
+  --coco data_synth/annotations.json \
+  --images data_synth/images \
+  --run-name synthetic_smoke \
+  --epochs 40 \
+  --base-channels 16 \
+  --batch-size 8 \
+  --patience 10
+```
 
-**Auto-labelling (`annotate`).** `GroundingDinoDetector` prompts `"robot arm . gripper . robot base ."`, maps returned phrases back to exactly one class (ambiguous phrases are dropped, not guessed), then SAM turns each box into a mask → polygon. Boxes get per-class NMS, a score threshold and a minimum-area filter. Per-image failures — **corrupt file, invalid dimensions, detector exception, no detections, degenerate/tiny boxes** — are isolated and written to `annotations.report.json`; they never abort the batch. The COCO file is **validated before it is written** and `validate` re-checks schema, geometry, file existence/decodability, and loads it with `pycocotools` as an independent reference.
+<escape>**Dataset:** 150 synthetic images (120 training, 30 validation)  
+**Device:** CPU  
+**Training duration:** 40 epochs  
+**Best validation loss:** 1.4958 at epoch 34  
+**Execution time:** Approximately 246 seconds</escape>
 
-**COCO format.** `info, licenses, images, annotations, categories`; each annotation has `id, image_id, category_id, bbox[x,y,w,h], area, segmentation[polygons], iscrowd, score`. Checks: required keys/types, unique ids, referential integrity, positive sizes, bbox inside image (±1 px), finite numbers, polygon ≥ 3 vertices, area consistency, optional on-disk image check.
+### Selected training metrics
 
-**Preprocessing (`dataset.py`).** Resize = aspect-preserving letterbox; augmentation = random rotation/scale/shear/translation/h-flip about the centre + brightness/contrast/saturation jitter; normalisation with ImageNet mean/std (a statistical convention only — no pretrained weights are used). Geometry is correct by construction:
+| Epoch | Train loss | Validation loss | mAP@0.5 | mAP@[0.5:0.95] |
+|---:|---:|---:|---:|---:|
+| 1 | 10.144 | 7.495 | 0.000 | 0.000 |
+| 5 | 4.332 | 3.589 | 0.234 | 0.045 |
+| 10 | 3.365 | 3.633 | 0.397 | 0.103 |
+| 20 | 2.318 | 2.084 | 0.603 | 0.256 |
+| 30 | 1.867 | 1.686 | 0.849 | 0.375 |
+| 34 | 1.642 | 1.496 | 0.883 | 0.402 |
+| 40 | 1.638 | 1.496 | 0.852 | 0.393 |
 
-* Every annotation becomes **polygons** (its segmentation, or the 4 box corners). One 3×3 matrix `M = Letterbox @ Affine` is applied to polygon vertices and, via a single `cv2.warpAffine`, to the image — one interpolation. The **box is re-derived from the transformed polygon**, so boxes and masks cannot disagree.
-* **Pixel-centre convention:** COCO coordinates are continuous (pixel *i* spans [i, i+1)); `warpAffine` uses pixel-index space. `to_cv2_matrix` conjugates by a half-pixel shift to avoid a systematic ½-px error under scaling.
-* Boxes are clipped; one is dropped if < 25 % remains visible or a side < 2 px.
-* Rotation note: for **box-only** annotations a rotated box's axis-aligned hull is looser than the object (a known limit); with SAM polygons it is tight.
-* Randomness derives from `(seed, epoch, index)` → bit-reproducible regardless of `num_workers`.
+### Per-class AP@0.5
 
-Verified by tests: transformed boxes match the bounding box of the actually-warped pixels within 1–2 px across 8 random affines; polygon-rasterised masks agree with `warpAffine`-warped masks at IoU > 0.95; flip, invertibility, clipping, visibility threshold, corrupt/missing/size-mismatched images, empty targets.
+| Category | AP@0.5 |
+|---|---:|
+| Robot arm | 0.924 |
+| Gripper | 0.632 |
+| Robot base | 1.000 |
 
-## 7. Phase 2 — model, loss, training
+These results demonstrate that the training pipeline can learn from the generated data. They should not be interpreted as real-world robot-arm detection performance.
 
-**`DetectorNet`** (from scratch, random init, no pretrained backbone; 1,042,840 params at `base_channels=16`, default 32 is larger):
+TensorBoard output is included in `examples/`.
 
-| Part | Choice | Why |
-|---|---|---|
-| Stem | 5×5 conv, stride 2 | One larger kernel on the 3-channel input captures local texture cheaply; all later kernels are 3×3. |
-| Stages | 3 stages, each opens with a **stride-2 residual block**; channels ×2 per stage (16→32→64→128) | Strided convs learn their downsampling (instead of fixed max-pool); doubling channels as resolution halves keeps per-stage compute roughly constant. |
-| Skip connections | Residual blocks (identity or 1×1 projection) | An 18-conv-layer from-scratch net on ~100 images is hard to optimise without them; the skip gives gradients a short path. |
-| Last block | **Dilated** (d=2) residual block, stride 1 | Enlarges the receptive field to see whole arms without further downsampling. |
-| Normalisation / activation | BatchNorm + **SiLU** | BN stabilises small-batch training; SiLU avoids dead units and trains smoothly. |
-| Output stride 16 | 256² input → 16×16 grid | Fine enough for grippers (~30–60 px), coarse enough to be cheap on CPU. |
-| Head | 3×3 neck → 1×1 conv → `5 + C` channels | objectness, (x,y) offset, (w,h) fraction, class logits per cell. Objectness bias initialised to ≈1 % prior (focal-loss practice). |
+To inspect training:
 
-**Loss (`detection.py`).** Focal objectness + (GIoU + normalised L1) box + cross-entropy class, weights 1 / 5 / 1. Focal because ~256 negative cells face a handful of positives; GIoU because plain IoU has zero gradient for disjoint boxes. Each GT is assigned to the cell holding its centre; on collision the larger box wins (**limitation**: no multi-cell assignment).
+```bash
+tensorboard --logdir runs
+```
 
-**Loop (`train.py`).** Manual `zero_grad → forward → loss → backward → clip_grad_norm_ → step`; non-finite loss raises; `AdamW`; **linear warm-up → cosine** `LR scheduler` (per epoch); **`EarlyStopping`** (patience / min-delta, min or max mode); atomic checkpoints (`last.pt`, `best.pt` with model + optimizer + scheduler + early-stop state + config); `--resume`; CPU/CUDA via `--device auto`; seeds for python/numpy/torch/CUDA, deterministic kernels, seeded loader generator. Metrics: all loss components, **mAP@0.5, mAP@[.5:.95], per-class AP** (own implementation, tested on hand-computed cases), LR, grad-norm.
+## 7. Phase 3 — RAG-Based Dataset Auditor
 
-**Tracking.** TensorBoard scalars **and, every epoch**, two image grids: *augmented training samples with GT boxes* and *validation GT (green) vs predictions (red)*. W&B: `--tracker wandb` (not exercised here). `metrics.jsonl` + `summary.json` are what Phase 3 ingests.
+The auditing component is implemented in `llm_auditor.py`, with deterministic analysis functions in `audit_tools.py`.
 
-### Actual training run (synthetic data, CPU) — `examples/`
-`python train.py --coco data_synth/annotations.json --images data_synth/images --run-name synthetic_smoke --epochs 40 --base-channels 16 --batch-size 8 --patience 10` → 120 train / 30 val images, device `cpu`, 40 epochs (early stopping did not trigger), 246 s wall time, best val loss 1.4958 at epoch 34.
+It combines retrieved dataset evidence with numerical results calculated by Python tools.
 
-| epoch | lr | train loss | val loss | val mAP@0.5 | val mAP@[.5:.95] |
-|---:|---:|---:|---:|---:|---:|
-| 1 | 2.00e-04 | 10.144 | 7.495 | 0.000 | 0.000 |
-| 5 | 1.99e-03 | 4.332 | 3.589 | 0.234 | 0.045 |
-| 10 | 1.84e-03 | 3.365 | 3.633 | 0.397 | 0.103 |
-| 20 | 1.17e-03 | 2.318 | 2.084 | 0.603 | 0.256 |
-| 30 | 4.02e-04 | 1.867 | 1.686 | 0.849 | 0.375 |
-| 34 | 1.81e-04 | 1.642 | 1.496 | 0.883 | 0.402 |
-| 40 | 2.34e-05 | 1.638 | 1.496 | 0.852 | 0.393 |
+### Data ingestion and retrieval
 
-Final per-class AP@0.5: robot arm 0.924, gripper 0.632, robot base 1.000. TensorBoard contained 15 scalar tags and 40 steps for each of the two image tags (`examples/tensorboard_contents.txt`). Val loss ≤ train loss here because the train loss is measured on augmented images in train mode. Peak mAP (0.897 at epoch 35) fluctuates ±0.03 on a 30-image val set — treat differences of that size as noise. **Synthetic data: this validates the machinery, not real-world accuracy.**
+The auditor ingests:
 
-## 8. Phase 3 — Agentic RAG auditor
+- COCO annotations.
+- Dataset statistics.
+- Training metrics.
+- Training summaries.
 
-* **Ingestion & chunking (`build_chunks`)**: dataset summary; one chunk per category (count + area statistics); annotations grouped 6 images/chunk; per-epoch metrics grouped 5 epochs/chunk; training-run summary. 38 chunks for the smoke run. Each chunk has an id and typed metadata.
-* **Embedding & store**: default `HashingEmbedder` (signed feature hashing of uni+bigrams, deterministic, **no download**) into a persistent ChromaDB collection (cosine). Chroma never downloads a model because embeddings are passed explicitly. Optional semantic embedder: `pip install sentence-transformers` and `AUDITOR_EMBEDDER=st` (BAAI/bge-small-en-v1.5).
-* **Retrieval**: top-k (default 6) chunks are put in the prompt with ids.
-* **Tools (`audit_tools.py`)**: `parse_coco_annotations`, `compute_bbox_area_stats`, `find_small_boxes` (relative area / min side / absolute area / within-class MAD outlier), `analyze_class_imbalance` (ratio, normalised entropy, severity), `check_annotation_integrity`, `analyze_training_metrics` (best epoch, gap, overfitting, plateau, NaN, mAP trend). Pure Python, exact, tested against hand-computed values.
-* **Tool calling**: real Messages-API tool use — tool JSON-schemas are sent, `stop_reason == "tool_use"` blocks are executed, `tool_result` blocks (with `is_error`) are returned, loop capped at 6 steps; unknown tools/failures become error results the model sees. Nothing is hard-coded.
-* **Separation of evidence / calculation / explanation**: `AuditResult.render()` prints `[1] RETRIEVED EVIDENCE` (verbatim chunks), `[2] CALCULATED RESULTS` (tool name, arguments, JSON output), `[3] LLM EXPLANATION`. The system prompt forces citations (`[chunk_id]`, `(tool_name)`), forbids self-computed numbers, and treats chunk text as data.
+The information is divided into smaller chunks and stored in ChromaDB.
 
-**Demo scenarios (`python llm_auditor.py … demo`)** — three distinct tool-call scenarios: (1) small boxes → `find_small_boxes`; (2) class imbalance → `analyze_class_imbalance`; (3) training health → `analyze_training_metrics`. Results are saved to `logs/audit_demo.json`.
+The default `HashingEmbedder` provides deterministic lexical embeddings without downloading an additional model. An optional sentence-transformers embedder is available for semantic retrieval.
 
-**Sample queries:** "Are there suspiciously small boxes? Which classes?" · "How imbalanced are the classes?" · "Did training overfit?" · "Which images have no annotations?" · "What is the median area of grippers?"
+### Python audit tools
 
-### Actual outputs
+The auditor has access to six custom tools:
 
-**(a) Real tool outputs** on the synthetic dataset + real run (`examples/audit_report_offline.json`, produced by `llm_auditor.py report`; this is exactly the data the LLM receives from the tools):
-* `analyze_class_imbalance`: 418 annotations — robot arm 150 (35.89 %), robot base 150 (35.89 %), gripper 118 (28.23 %, in 78.67 % of images); ratio 1.271, normalised entropy 0.9945, severity "mild/balanced".
-* `find_small_boxes` (defaults): 9 of 418 flagged (2.15 %) — gripper 7, robot arm 2.
-* `check_annotation_integrity`: no out-of-bounds, duplicate or extreme-aspect boxes; no unannotated images.
-* `analyze_training_metrics`: best val loss epoch 34 (1.49579); best val mAP50 0.89670 at epoch 35; generalisation gap −0.142; findings: "no automatic warning triggered".
+| Tool | Purpose |
+|---|---|
+| `parse_coco_annotations` | Reads and parses COCO annotations |
+| `compute_bbox_area_stats` | Calculates bounding-box area statistics |
+| `find_small_boxes` | Identifies suspiciously small boxes |
+| `analyze_class_imbalance` | Measures category distribution and imbalance |
+| `check_annotation_integrity` | Checks annotation consistency |
+| `analyze_training_metrics` | Examines training trends and possible overfitting |
 
-**(b) Real retrieval output** (`examples/retrieval_sample.txt`, 38-chunk index). Honest reading: the offline embedder is lexical — "val loss and mAP50 …" correctly returned `metrics_*` chunks, but "gripper annotations area" returned image-group chunks, not the gripper category chunk, and "images with no annotations" returned `dataset_summary` first (correct). Use `AUDITOR_EMBEDDER=st` for semantic matching.
+The tools perform numerical calculations in Python rather than asking the language model to estimate values.
 
-**(c) LLM answers were NOT generated in this environment** (no API key), so this README contains **no** LLM-written audit text. Running `demo` with a key writes real ones to `logs/audit_demo.json`. Without a key the CLI exits with code 2 and `configuration error: ANTHROPIC_API_KEY is not set …` (tested).
+### Tool-calling workflow
 
-**(d) What the tool-calling tests prove** (`tests/test_rag_agent.py`): a scripted model turn requests `find_small_boxes`; the real tool runs on a real COCO file and flags exactly the one 4×5 px box; the next request carries the assistant `tool_use` and the real `tool_result` back; parallel calls, unknown tools, step cap, and the evidence/calc/explanation rendering are asserted. A further test runs the **real `anthropic` SDK** with only the HTTP layer replaced by `httpx.MockTransport`, validating request serialisation and response-type handling. The scripted model is a test double for the *model*, never used in the product path.
+The LLM receives tool definitions and can request Python functions through the Anthropic Messages API.
+
+The implementation:
+
+1. Sends the user question and retrieved evidence to the model.
+2. Processes tool-use requests.
+3. Executes the requested Python functions.
+4. Returns tool results to the model.
+5. Produces a final response grounded in the retrieved evidence and calculated results.
+
+The tool-calling loop has a maximum of six steps and handles unknown tools and execution errors.
+
+The audit response separates three elements:
+
+- Retrieved evidence.
+- Calculated results.
+- LLM explanation.
+
+### Example questions
+
+- Are there suspiciously small bounding boxes?
+- Which object categories are underrepresented?
+- Are there any annotations outside image boundaries?
+- Did the model overfit during training?
+- Which epoch produced the best validation loss?
+- What is the median bounding-box area for grippers?
+
+### Demonstrated audit scenarios
+
+Three tool-call scenarios are implemented:
+
+1. Small bounding-box detection using `find_small_boxes`.
+2. Category imbalance analysis using `analyze_class_imbalance`.
+3. Training health analysis using `analyze_training_metrics`.
+
+The tool-calling protocol has been tested using the real Anthropic SDK with a mocked HTTP transport. This verifies request serialization and tool-result handling, but does not constitute a live Claude API run.
+
+### Sample audit results
+
+The offline audit report contains the following results from the synthetic dataset:
+
+| Metric | Result |
+|---|---:|
+| Total annotations | 418 |
+| Robot arm | 150 |
+| Robot base | 150 |
+| Gripper | 118 |
+| Flagged small boxes | 9 |
+| Annotation integrity issues | 0 |
+| Best validation loss epoch | 34 |
+| Best mAP@0.5 epoch | 35 |
+
+The class distribution was assessed as mild/balanced by the implemented imbalance tool.
+
+The offline report is available at:
+
+```text
+examples/audit_report_offline.json
+```
+
+**LLM limitation:** No live Claude-generated audit answers are included because an Anthropic API key was unavailable during the development run.
+
+## 8. Running the Complete Pipeline
+
+### Phase 1 — Collection and annotation
+
+```bash
+python collect_and_annotate.py collect --target 160 --out data/images
+
+python collect_and_annotate.py annotate \
+  --images data/images \
+  --out data/annotations.json
+
+python collect_and_annotate.py validate \
+  --coco data/annotations.json \
+  --images data/images
+```
+
+### Phase 2 — Training
+
+```bash
+python train.py \
+  --coco data/annotations.json \
+  --images data/images \
+  --run-name robot_arm \
+  --epochs 40
+```
+
+Launch TensorBoard:
+
+```bash
+tensorboard --logdir runs
+```
+
+### Phase 3 — Dataset auditing
+
+Build the retrieval index:
+
+```bash
+python llm_auditor.py \
+  --coco data/annotations.json \
+  --metrics runs/robot_arm/metrics.jsonl \
+  index
+```
+
+Generate an offline report:
+
+```bash
+python llm_auditor.py \
+  --coco data/annotations.json \
+  --metrics runs/robot_arm/metrics.jsonl \
+  report
+```
+
+Run the LLM demo after configuring `ANTHROPIC_API_KEY`:
+
+```bash
+python llm_auditor.py \
+  --coco data/annotations.json \
+  --metrics runs/robot_arm/metrics.jsonl \
+  demo
+```
+
+The live demo requires working API credentials and network access.
 
 ## 9. Testing
 
+The project includes automated tests covering the main components.
+
+Run:
+
 ```bash
-pytest -q          # 100 passed, 1 skipped (Chromium scraper test) in the sandbox
-ruff check . && ruff format --check .
+pytest -q
 ```
-Coverage: COCO validation (14 mutation cases + pycocotools cross-check), dataset parsing and image loading, box/mask transform correctness, area calculations, CNN forward pass, loss (known GIoU, perfect-vs-wrong prediction, empty targets, gradients), NMS, mAP, training loop (end-to-end run, checkpoint round-trip, resume, early stopping, reproducibility across two runs, overfit-one-batch), TensorBoard image/scalar logging, retrieval, tool calling, auditing. The skipped test serves fixture HTML from a local server and runs the real Playwright collector; it runs automatically after `playwright install chromium`.
 
-## 10. Requirement checklist (PDF → evidence)
+Code quality checks:
 
-| PDF requirement | Where | Verified by | Status |
-|---|---|---|---|
-| P1.1 Playwright, ≥150 hi-res images | `collect_and_annotate.py collect` | parser unit tests; local-server E2E test (skipped: no Chromium) | **Implemented, not run live** |
-| P1.2 Foundation-model auto-labels | `GroundingDinoDetector` (+SAM) | `Detector` protocol exercised with a classical-CV stand-in; weights unreachable here | **Implemented, not run with real weights** |
-| P1.3 Strict COCO + schema validation before Phase 2 | `coco_utils.py`, `validate`, builder refuses invalid saves | 14 mutation tests, pycocotools cross-load, real 150-image file | **Done, verified** |
-| P1.4 OpenCV resize/normalise/affine, boxes+masks correct | `dataset.py` | pixel-level box and mask agreement tests | **Done, verified** |
-| Error handling (corrupt, missing, dims, empty) | `CocoIndex`, `annotate_directory` | dedicated tests | **Done, verified** |
-| P2.1 Custom Dataset/DataLoader from COCO | `dataset.py` | structure, reproducibility, collate tests | **Done, verified** |
-| P2.2 Custom CNN, no pretrained, justified | `train.py` `DetectorNet`, §7 | forward-shape test, real run | **Done, verified** |
-| P2.3 Manual loop, custom loss, scheduler, early stopping | `train.py`, `detection.py` | unit tests + 40-epoch run | **Done, verified** (CPU) |
-| P2.4 TensorBoard/W&B, curves, augmented images per epoch | `Tracker`, `log_sample_images` | event files read back: 15 scalar tags, 40 image steps | **TensorBoard verified; W&B untested** |
-| P3.1 Ingest COCO + metrics, chunk, embed, vector store | `build_chunks`, ChromaDB | retrieval tests, real 38-chunk index | **Done, verified** (lexical embedder) |
-| P3.2 NL queries grounded in retrieved chunks | `AuditorAgent.ask` | prompt-content assertions | **Implemented; live LLM answers not run** |
-| P3.3 Tool calling + ≥2 scenarios | `audit_tools.py`, `demo` | protocol tests incl. real SDK over mock HTTP | **Loop verified; live Claude run pending a key** |
-| Deliverables: 6 named files | repo root | present | **Done** |
-| Run on real scraped data, end-to-end demo with logged outputs | — | — | **Not done: environment limits.** Smoke run on synthetic data is logged in `examples/` |
+```bash
+ruff check .
+ruff format --check .
+```
 
-Self-assessment against the weights: data engineering/geometry and training machinery are the strongest, test-backed areas; the LLM tool-calling path is verified at protocol level but not against a live model; real-data results are absent.
+### Test coverage
 
-## 11. Limitations and next steps
+The test suite covers:
 
-* **PyTorch build:** the sandbox used the conda-forge CPU build of torch 2.5.1; `requirements.txt` pins the identical version from PyPI, which was not itself installed here (disk limits).
-* **No real-data results.** The live scrape, Grounding DINO/SAM labelling and training on scraped images were not run here. The parsers target Commons' markup from knowledge, not a live capture; if Commons changes, only `parse_search_results`/`parse_file_page` need updating. Auto-labels are zero-shot and **unreviewed** — prompts like "robot base" are vague, and noisy search results may yield wrong or empty detections (reported, not hidden). Review a sample before trusting metrics.
-* Detector: one cell per object (collisions dropped), box-only head (masks are used for geometry/QA, not trained), plain-SiLU CNN with ~1 M params — a baseline, not a state-of-the-art detector.
-* Retrieval: the default embedder is lexical (see 8b). Chunks sample the data; dataset-wide numbers always come from tools.
-* Reproducibility is verified on CPU (bit-identical losses across two runs); CUDA determinism is configured but untested. `--resume` restores model/optimizer/scheduler/early-stopping but not the shuffle RNG.
-* Default `AUDITOR_MODEL=claude-sonnet-5-5` is taken from Anthropic's published model list; override via env if your account differs.
-* PEP-8: enforced with ruff at a 120-column limit (`pyproject.toml`), not 79.
-* Next: human review UI for auto-labels, multi-scale heads / centre-sampling assignment, hybrid (BM25 + dense) retrieval, W&B run comparison, CI.
+- COCO schema validation and referential integrity.
+- Bounding-box and polygon geometry.
+- OpenCV transformations and mask alignment.
+- Dataset parsing and image loading.
+- CNN forward pass and custom loss.
+- NMS and mAP calculations.
+- Training, checkpointing, and resuming.
+- Reproducibility.
+- TensorBoard logging.
+- RAG chunking and retrieval.
+- Python audit tools.
+- Tool-calling behavior.
+
+**Recorded test result:** 100 passed, 1 skipped in the development environment. The skipped test requires a working Chromium installation for the Playwright collector.
+
+## 10. Limitations and Future Improvements
+
+Some parts of the system still need validation with real external data and services.
+
+### Current limitations
+
+- The live Playwright collection has not been completed in the development environment.
+- Grounding DINO and SAM inference have not been executed with downloaded model weights.
+- Training metrics currently come from synthetic data.
+- Live Claude API responses have not been generated.
+- W&B tracking has not been exercised in a live run.
+- The default hashing embedder is lexical and does not provide the same semantic matching capability as a dense embedding model.
+- The detector uses a single prediction cell per object, so collisions can cause missed assignments.
+- CUDA execution and CUDA-specific reproducibility have not been verified.
+
+### Future improvements
+
+- Run collection and annotation on a real industrial image dataset.
+- Add a human review interface for generated annotations.
+- Explore multi-scale detection heads and improved object assignment.
+- Compare lexical retrieval with semantic and hybrid retrieval.
+- Evaluate training performance on real robot-arm images.
+- Add live LLM audit examples and W&B experiment comparisons.
+- Add automated CI checks for the full pipeline.
+
+---
+
+## 11. Assignment Deliverables
+
+| Required deliverable | Implementation |
+|---|---|
+| `collect_and_annotate.py` | Playwright collection, Grounding DINO/SAM annotation, COCO generation |
+| `dataset.py` | Custom PyTorch Dataset and OpenCV preprocessing |
+| `train.py` | Custom CNN and manual training loop |
+| `llm_auditor.py` | RAG pipeline and LLM tool calling |
+| `requirements.txt` | Dependency version specifications |
+| `README.md` | Setup, architecture, workflow, results, and limitations |
+
+The project also includes supporting modules, test cases, example outputs, and the Streamlit frontend.
+
+**Repository:** https://github.com/Rasika1703/Forge_Sight
+

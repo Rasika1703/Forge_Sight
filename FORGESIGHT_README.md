@@ -1,155 +1,316 @@
 # ForgeSight — Intelligent Vision & Robotics Platform
 
-A six-page Streamlit frontend built on top of the existing
-`augle-ai-intern-assignment` pipeline (dataset/COCO tooling, the from-scratch
-PyTorch detector, and the agentic RAG auditor). The backend files in this
-folder are unchanged except where noted below.
+ForgeSight is a Streamlit-based dashboard built around the Augle AI Intern Assignment pipeline. It provides a visual interface for exploring datasets, monitoring training runs, inspecting model predictions, and reviewing AI-powered dataset audit results.
 
-> **Read this first — verification status (same spirit as the backend's own
-> README).** The sandbox this app was built in has **no internet access** and
-> **no PyTorch/Streamlit/Plotly/ChromaDB/Anthropic SDK installed**. So:
->
-> * ✅ **Executed and verified here:** the synthetic dataset was regenerated
->   for real (`scripts/make_synthetic_dataset.py`, 150 images, 418
->   annotations — matches the committed `annotations.json`); the real
->   `audit_tools.py` functions were run against it end-to-end
->   (`runs/synthetic_smoke/audit_report.json` is genuine tool output, not
->   invented); `coco_utils.load_coco`, the dataset/metrics/audit service
->   layers, and the bounding-box drawing code were imported and exercised
->   directly against the real data (see the test transcript in the PR/chat —
->   reproduced below) and produced correct results (e.g. the annotated image
->   round-trip was visually confirmed).
-> * ⚠️ **Written but NOT executed here (needs your machine):** every
->   Streamlit page itself (Streamlit isn't installed in this sandbox), the
->   `train.py` run and anything depending on PyTorch (model loading, live
->   inference in Vision Inspection Studio), and the live Anthropic/ChromaDB
->   RAG path. All code paths are syntax-checked (`py_compile`) and the
->   non-Streamlit logic they call was independently tested, but you should
->   run the app once locally and watch the terminal for import errors before
->   relying on it.
-> * **No trained checkpoint ships with this project** — the original repo
->   never produced `best.pt`/`last.pt` either (no GPU/disk budget in its own
->   sandbox). Model Predictions will correctly report "no checkpoint found"
->   until you run a real training job.
+The application connects to the existing computer vision pipeline, which includes COCO dataset utilities, a custom PyTorch detector, and an agentic RAG auditing system.
 
-## 1. What's new vs. the original repo
+## 1. Dashboard Overview
 
+The frontend contains six pages, each designed for a different part of the workflow.
+
+| Page | Purpose |
+|---|---|
+| Overview | Displays dataset summaries, project statistics, and available training information |
+| Dataset Explorer | Browse images, annotations, categories, and bounding boxes |
+| Training Runs | View training history, metrics, and available checkpoints |
+| Vision Inspection Studio | Inspect images and run model predictions when a trained checkpoint is available |
+| AI Audit | Review dataset integrity, class distribution, suspicious boxes, and training health |
+| Settings | Configure application paths and optional AI service credentials |
+
+The interface uses a dark charcoal and warm-neutral visual theme. Shared components provide consistent navigation, page headers, metric cards, charts, and image galleries.
+
+## 2. Project Structure
+
+The original backend pipeline is retained. The Streamlit frontend and its supporting files are organized separately.
+
+```text
+ForgeSight/
+│
+├── frontend/
+│   ├── app.py
+│   │
+│   ├── pages/
+│   │   ├── 1_Overview.py
+│   │   ├── 2_Dataset_Explorer.py
+│   │   ├── 3_Training_Runs.py
+│   │   ├── 4_Model_Predictions.py
+│   │   ├── 5_AI_Audit.py
+│   │   └── 6_Settings.py
+│   │
+│   ├── components/
+│   │   ├── sidebar.py
+│   │   ├── header.py
+│   │   ├── metric_cards.py
+│   │   ├── charts.py
+│   │   └── image_gallery.py
+│   │
+│   ├── utils/
+│   │   ├── data_loader.py
+│   │   ├── metrics_service.py
+│   │   ├── model_service.py
+│   │   ├── audit_service.py
+│   │   ├── paths.py
+│   │   └── common.py
+│   │
+│   ├── styles/
+│   │   └── theme.css
+│   │
+│   ├── .streamlit/
+│   │   └── config.toml
+│   │
+│   └── requirements.txt
+│
+├── data_synth/
+│   └── images/
+│
+├── runs/
+│   └── synthetic_smoke/
+│       ├── metrics.jsonl
+│       ├── summary.json
+│       └── audit_report.json
+│
+├── collect_and_annotate.py
+├── dataset.py
+├── detection.py
+├── train.py
+├── llm_auditor.py
+├── audit_tools.py
+├── coco_utils.py
+│
+├── scripts/
+├── tests/
+├── examples/
+├── requirements.txt
+├── README.md
+└── FORGESIGHT_README.md
 ```
-frontend/                      ← NEW: the ForgeSight Streamlit app
-  app.py                       entry point (routes to Overview)
-  pages/
-    1_Overview.py
-    2_Dataset_Explorer.py
-    3_Training_Runs.py
-    4_Model_Predictions.py
-    5_AI_Audit.py
-    6_Settings.py
-  components/                  sidebar, header, metric cards, charts, galleries
-  utils/                        data/metrics/model/audit service layers
-  styles/theme.css              charcoal + warm-neutral design system
-  requirements.txt              streamlit, plotly, pandas
-  .streamlit/config.toml        dark theme fallback
 
-data_synth/images/              ← NEW: 150 real images regenerated from
-                                  scripts/make_synthetic_dataset.py (the
-                                  committed annotations.json already matched
-                                  this exact seed/count, but the image files
-                                  themselves were not included in the ZIP)
+The frontend uses separate service modules to access dataset information, metrics, model checkpoints, and audit results. This keeps Streamlit page code separate from the underlying pipeline logic.
 
-runs/synthetic_smoke/           ← NEW: the README's documented real 40-epoch
-  metrics.jsonl, summary.json      run, copied from examples/ so Training
-                                    Runs has genuine history to show
-  audit_report.json              ← NEW: real output of audit_tools.py run
-                                    against the regenerated dataset
-```
+## 3. Installation
 
-Everything else (`train.py`, `dataset.py`, `detection.py`, `audit_tools.py`,
-`llm_auditor.py`, `coco_utils.py`, `collect_and_annotate.py`, `tests/`) is
-untouched.
+### Requirements
 
-## 2. Installation (Windows CMD)
+- Python 3.12
+- Git
+- Internet access to install dependencies
+- Windows, Linux, or macOS
+
+### Windows setup
+
+Open a terminal in the project directory:
 
 ```cmd
 cd ForgeSight
+
 python -m venv .venv
 .venv\Scripts\activate
+
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 pip install -r frontend\requirements.txt
 ```
 
-(macOS/Linux: `python3 -m venv .venv && source .venv/bin/activate`, same pip
-commands.)
+### Linux / macOS setup
 
-If you don't need live training or the LLM auditor right now, you can skip
-the heavier backend deps and just install what the UI needs to browse the
-dataset and audit findings:
+```bash
+cd ForgeSight
 
-```cmd
-pip install opencv-python-headless numpy pycocotools
-pip install -r frontend\requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+pip install -r frontend/requirements.txt
 ```
 
-## 3. Launch
+If you only want to explore the dashboard using the available dataset and audit examples, a smaller installation may be sufficient:
+
+```bash
+pip install opencv-python-headless numpy pycocotools
+pip install -r frontend/requirements.txt
+```
+
+Full model training and live inference require the relevant backend dependencies, particularly PyTorch.
+
+## 4. Launching the Dashboard
+
+Start the Streamlit application from the project root:
+
+**Windows**
 
 ```cmd
 streamlit run frontend\app.py
 ```
 
-Opens at `http://localhost:8501`. The sidebar and top bar are identical on
-every page; only the main content changes.
+**Linux / macOS**
 
-## 4. Train a model (optional, needed for live inference)
+```bash
+streamlit run frontend/app.py
+```
 
-```cmd
+The dashboard will normally be available at:
+
+```text
+http://localhost:8501
+```
+
+The sidebar provides navigation between all six pages. The shared header and design components remain consistent throughout the application.
+
+## 5. Training and Model Predictions
+
+The dashboard can display training information from the available run directories.
+
+However, a trained model checkpoint is not included in the repository. To enable live model inference, first run a training job.
+
+Install the required training dependencies:
+
+```bash
 pip install torch tensorboard
-python train.py --coco data_synth\annotations.json --images data_synth\images --run-name forgesight_run --epochs 40 --base-channels 16 --batch-size 8 --patience 10
 ```
 
-Or use the **Launch New Run** tab on the Training Runs page, which runs this
-same command as a subprocess (blocking — fine for short CPU smoke runs, use
-a terminal for longer ones).
+Generate the synthetic dataset if it is not already available:
 
-Once a run produces `runs/<name>/best.pt`, the Overview, Training Runs, and
-Vision Inspection Studio pages will pick it up automatically on next reload.
-
-## 5. Enable the AI Assistant (optional)
-
-The AI Audit page's deterministic findings (class imbalance, small boxes,
-integrity, training health) work with no API key — they call `audit_tools.py`
-directly. For natural-language Q&A, set an Anthropic key:
-
-```cmd
-set ANTHROPIC_API_KEY=sk-ant-...
+```bash
+python scripts/make_synthetic_dataset.py --out data_synth --n 150
 ```
 
-or paste it into the Settings page (session-only, not written to disk).
-`utils/audit_service.ask_assistant()` is a thin, clearly-labelled stub: it
-reports honestly if the key or `anthropic`/`chromadb` packages are missing,
-and currently points you at `llm_auditor.py`'s own CLI (`ask`/`demo`
-commands) for a live run rather than silently faking an answer. Wiring it to
-call `AuditorAgent.ask()` directly is a small, well-isolated next step if you
-want chat fully inline.
+Start training:
 
-## 6. Pointing at a different dataset/run directory
-
-```cmd
-set FORGESIGHT_PROJECT_ROOT=C:\path\to\your\project
+```bash
+python train.py \
+  --coco data_synth/annotations.json \
+  --images data_synth/images \
+  --run-name forgesight_run \
+  --epochs 40 \
+  --base-channels 16 \
+  --batch-size 8 \
+  --patience 10
 ```
 
-`frontend/utils/paths.py` resolves everything (dataset, runs, checkpoints)
-relative to this.
+The training process generates run metrics and model checkpoints.
 
-## 7. Known limitations
+Once `best.pt` is available under the corresponding run directory, the dashboard can discover it on reload. The Vision Inspection Studio requires a compatible trained checkpoint before it can perform live predictions.
 
-* No checkpoint ships with this project (see above) — Vision Inspection
-  Studio needs a local training run first.
-* The only logged run is the synthetic smoke run on the OpenCV-drawn
-  dataset. It validates the pipeline, not real-world robot-arm accuracy
-  (the backend README says the same).
-* `audit_service.ask_assistant()` does not yet call the live RAG agent
-  in-process; see §5.
-* The app was not run inside an actual Streamlit server in this sandbox
-  (no internet to install it). Please run it locally and report any import
-  error — the surrounding service-layer code it depends on has been unit-
-  tested directly, which should make such errors shallow (missing import,
-  wrong kwarg name) rather than structural.
+For longer training jobs, running the command directly in a terminal is recommended. The Training Runs page also provides a way to launch a new run, but that operation runs as a subprocess and may block the Streamlit interaction while training is active.
+
+## 6. AI Audit and Assistant
+
+The AI Audit page provides access to the deterministic auditing functions implemented in `audit_tools.py`.
+
+Available checks include:
+
+- Category distribution and class imbalance.
+- Suspiciously small bounding boxes.
+- Annotation integrity.
+- Training loss and metric trends.
+- Potential training-health issues.
+
+These numerical checks do not require an LLM API key.
+
+### Natural-language auditing
+
+The backend RAG pipeline supports natural-language questions using ChromaDB retrieval and Anthropic tool calling.
+
+To enable the live backend CLI, configure an Anthropic API key.
+
+**Windows PowerShell**
+
+```powershell
+$env:ANTHROPIC_API_KEY="your-api-key"
+```
+
+**Linux / macOS**
+
+```bash
+export ANTHROPIC_API_KEY="your-api-key"
+```
+
+The frontend's `audit_service.ask_assistant()` currently provides a clearly identified placeholder rather than a live in-process connection to the RAG agent. For live natural-language auditing, use the backend `llm_auditor.py` CLI.
+
+This distinction is intentional: the dashboard does not present simulated LLM responses as real model-generated answers.
+
+The Settings page also supports session-only credential entry. Such values are not intended to be persisted to disk.
+
+## 7. Dataset and Run Configuration
+
+ForgeSight uses a centralized path resolver in:
+
+```text
+frontend/utils/paths.py
+```
+
+To point the application to another project directory, configure:
+
+**Windows PowerShell**
+
+```powershell
+$env:FORGESIGHT_PROJECT_ROOT="C:\path\to\your\project"
+```
+
+**Linux / macOS**
+
+```bash
+export FORGESIGHT_PROJECT_ROOT="/path/to/your/project"
+```
+
+Dataset files, training runs, and checkpoints are resolved relative to the configured project root.
+
+## 8. Verification Status
+
+The dashboard was developed in an environment without internet access and without Streamlit, PyTorch, Plotly, ChromaDB, or the Anthropic SDK installed. Consequently, verification was performed at different levels.
+
+### Tested components
+
+- Synthetic dataset generation: 150 images and 418 annotations.
+- COCO loading and validation.
+- Existing Python audit tools against the generated dataset.
+- Dataset, metrics, and audit service logic.
+- Bounding-box drawing and image annotation rendering.
+- Python syntax compilation of the application code.
+
+The generated audit report is saved at:
+
+```text
+runs/synthetic_smoke/audit_report.json
+```
+
+### Components requiring a local run
+
+The following have not been executed inside a live Streamlit server in the development environment:
+
+- Streamlit page rendering and navigation.
+- PyTorch model loading and live inference.
+- Training from the dashboard.
+- Live ChromaDB and Anthropic integration through the dashboard.
+
+The service-layer logic was tested separately, but this does not replace testing the complete application in a local Streamlit environment.
+
+## 9. Known Limitations
+
+- No trained checkpoint is included. Live predictions require a training run first.
+- The available training history comes from synthetic OpenCV-generated images, not real industrial images.
+- The dashboard's natural-language assistant is not yet connected directly to `AuditorAgent.ask()`.
+- Live model inference requires the relevant PyTorch dependencies and a compatible checkpoint.
+- The Streamlit application still needs a complete local runtime test.
+- The dashboard displays the available project data; it does not claim that pending external integrations have been executed.
+
+## 10. Future Improvements
+
+Potential next improvements include:
+
+- Connect the dashboard directly to the live RAG auditor.
+- Add checkpoint selection and model comparison.
+- Support interactive annotation correction.
+- Add real-time inference and prediction confidence visualization.
+- Provide richer experiment comparisons across training runs.
+- Add exportable dataset-quality and training reports.
+- Add integration tests for the complete Streamlit application.
+
+---
+
+**Repository:** [ForgeSight — GitHub](https://github.com/Rasika1703/Forge_Sight)
+
+**Project:** Intelligent Vision & Robotics Platform
+
+**Assignment:** Augle AI Intern — AI/ML Engineering Track
