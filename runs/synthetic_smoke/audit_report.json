@@ -1,0 +1,264 @@
+{
+  "parse_coco_annotations": {
+    "file": "data_synth/annotations.json",
+    "schema_valid": true,
+    "schema_errors": [],
+    "schema_warnings": [],
+    "n_images": 150,
+    "n_annotations": 418,
+    "n_categories": 3,
+    "categories": [
+      "robot arm",
+      "gripper",
+      "robot base"
+    ],
+    "images_without_annotations": 0,
+    "mean_annotations_per_image": 2.787,
+    "image_sizes": {
+      "n": 150,
+      "min": 307200.0,
+      "p05": 307200.0,
+      "median": 307200.0,
+      "mean": 307200.0,
+      "p95": 307200.0,
+      "max": 307200.0
+    }
+  },
+  "class_imbalance": {
+    "total_annotations": 418,
+    "per_class": {
+      "robot arm": {
+        "count": 150,
+        "share_percent": 35.89,
+        "images_containing": 150,
+        "image_coverage_percent": 100.0
+      },
+      "robot base": {
+        "count": 150,
+        "share_percent": 35.89,
+        "images_containing": 150,
+        "image_coverage_percent": 100.0
+      },
+      "gripper": {
+        "count": 118,
+        "share_percent": 28.23,
+        "images_containing": 118,
+        "image_coverage_percent": 78.67
+      }
+    },
+    "imbalance_ratio_max_over_min": 1.271,
+    "normalized_entropy": 0.9945,
+    "classes_with_zero_annotations": [],
+    "severity": "mild/balanced",
+    "severity_rule": "ratio >= 10 severe, >= 3 moderate, else mild/balanced"
+  },
+  "small_boxes": {
+    "criteria": {
+      "min_rel_area": 0.002,
+      "min_side_px": 8.0,
+      "min_area_px": 0.0
+    },
+    "n_annotations": 418,
+    "n_flagged": 9,
+    "fraction_flagged": 0.0215,
+    "flagged_per_category": {
+      "gripper": 7,
+      "robot arm": 2
+    },
+    "smallest_examples": [
+      {
+        "annotation_id": 115,
+        "image_id": 42,
+        "file_name": "synth_0042.jpg",
+        "category": "gripper",
+        "bbox": [
+          305.55,
+          69.93,
+          22.01,
+          24.66
+        ],
+        "box_area_px": 542.77,
+        "rel_area": 0.001766818359375,
+        "reasons": [
+          "rel_area 0.00177 < 0.002"
+        ]
+      },
+      {
+        "annotation_id": 353,
+        "image_id": 126,
+        "file_name": "synth_0126.jpg",
+        "category": "gripper",
+        "bbox": [
+          103.03,
+          181.86,
+          25.03,
+          22.01
+        ],
+        "box_area_px": 550.91,
+        "rel_area": 0.001793327799479167,
+        "reasons": [
+          "rel_area 0.00179 < 0.002"
+        ]
+      },
+      {
+        "annotation_id": 344,
+        "image_id": 123,
+        "file_name": "synth_0123.jpg",
+        "category": "gripper",
+        "bbox": [
+          263.66,
+          86.25,
+          22.89,
+          25.29
+        ],
+        "box_area_px": 578.89,
+        "rel_area": 0.0018844013671875,
+        "reasons": [
+          "rel_area 0.00188 < 0.002"
+        ]
+      },
+      {
+        "annotation_id": 374,
+        "image_id": 134,
+        "file_name": "synth_0134.jpg",
+        "category": "gripper",
+        "bbox": [
+          332.06,
+          207.57,
+          25.38,
+          23.09
+        ],
+        "box_area_px": 586.02,
+        "rel_area": 0.0019076308593749998,
+        "reasons": [
+          "rel_area 0.00191 < 0.002"
+        ]
+      },
+      {
+        "annotation_id": 175,
+        "image_id": 63,
+        "file_name": "synth_0063.jpg",
+        "category": "gripper",
+        "bbox": [
+          610.34,
+          92.51,
+          23.23,
+          26.03
+        ],
+        "box_area_px": 604.68,
+        "rel_area": 0.0019683492838541666,
+        "reasons": [
+          "rel_area 0.00197 < 0.002"
+        ]
+      },
+      {
+        "annotation_id": 356,
+        "image_id": 127,
+        "file_name": "synth_0127.jpg",
+        "category": "gripper",
+        "bbox": [
+          545.02,
+          96.21,
+          20.78,
+          29.21
+        ],
+        "box_area_px": 606.98,
+        "rel_area": 0.0019758587239583334,
+        "reasons": [
+          "rel_area 0.00198 < 0.002"
+        ]
+      },
+      {
+        "annotation_id": 253,
+        "image_id": 90,
+        "file_name": "synth_0090.jpg",
+        "category": "gripper",
+        "bbox": [
+          583.96,
+          143.69,
+          26.57,
+          22.88
+        ],
+        "box_area_px": 607.92,
+        "rel_area": 0.0019789114583333334,
+        "reasons": [
+          "rel_area 0.00198 < 0.002"
+        ]
+      },
+      {
+        "annotation_id": 114,
+        "image_id": 42,
+        "file_name": "synth_0042.jpg",
+        "category": "robot arm",
+        "bbox": [
+          288.01,
+          92.3,
+          35.37,
+          252.2
+        ],
+        "box_area_px": 8920.31,
+        "rel_area": 0.029037480468749995,
+        "reasons": [
+          "robust within-class outlier (modified z < -3.5)"
+        ]
+      },
+      {
+        "annotation_id": 275,
+        "image_id": 98,
+        "file_name": "synth_0098.jpg",
+        "category": "robot arm",
+        "bbox": [
+          444.53,
+          107.03,
+          35.91,
+          258.88
+        ],
+        "box_area_px": 9296.38,
+        "rel_area": 0.030261656249999998,
+        "reasons": [
+          "robust within-class outlier (modified z < -3.5)"
+        ]
+      }
+    ]
+  },
+  "integrity": {
+    "n_out_of_bounds": 0,
+    "out_of_bounds_ids": [],
+    "n_extreme_aspect_ratio_gt20": 0,
+    "extreme_aspect_ids": [],
+    "n_duplicate_boxes": 0,
+    "duplicate_ids": [],
+    "n_images_without_annotations": 0,
+    "image_ids_without_annotations": []
+  },
+  "training_metrics": {
+    "epochs_logged": 40,
+    "best_val_loss": {
+      "epoch": 34,
+      "value": 1.49579
+    },
+    "first_epoch": {
+      "epoch": 1,
+      "train_total": 10.14405,
+      "val_total": 7.49456,
+      "val_map50": 0.0
+    },
+    "last_epoch": {
+      "epoch": 40,
+      "lr": 2e-05,
+      "train_total": 1.63783,
+      "train_grad_norm": 6.54944,
+      "val_total": 1.4958,
+      "val_map50": 0.85216,
+      "val_map50_95": 0.39285
+    },
+    "best_val_map50": {
+      "epoch": 35,
+      "value": 0.8967
+    },
+    "final_generalisation_gap_val_minus_train": -0.14203,
+    "findings": [
+      "no automatic warning triggered"
+    ]
+  }
+}
